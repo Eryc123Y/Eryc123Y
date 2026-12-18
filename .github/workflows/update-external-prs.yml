@@ -1,0 +1,44 @@
+name: Update external PR showcase
+
+on:
+  schedule:
+    - cron: "25 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-external-prs
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update external PR showcase cards and README
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate external PR showcase artifacts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/update_external_prs.py
+      - name: Validate generated SVG XML
+        run: |
+          set -euo pipefail
+          python3 -c "import xml.etree.ElementTree as ET; [ET.fromstring(open(p, encoding='utf-8').read()) for p in ('assets/oss-prs-day.svg', 'assets/oss-prs-night.svg')]"
+      - name: Commit external PR showcase updates
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md assets/oss-prs-day.svg assets/oss-prs-night.svg
+          git diff --cached --quiet && exit 0
+          git commit -m "Update external PR showcase"
+          git push

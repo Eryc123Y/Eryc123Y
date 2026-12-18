@@ -1,0 +1,49 @@
+name: Test external PR showcase
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run unit tests and artifact checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Python standard-library unit tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s .github/scripts/tests -v
+      - name: Verify config, XML validity, idempotency invariants, and text hygiene
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          cfg = json.loads(Path("conf/oss-prs.json").read_text(encoding="utf-8"))
+          assert cfg["username"] == "Eryc123Y", f"Unexpected username: {cfg['username']!r}"
+
+          for svg_path in ("assets/oss-prs-day.svg", "assets/oss-prs-night.svg"):
+              content = Path(svg_path).read_text(encoding="utf-8")
+              root = ET.fromstring(content)
+              assert root.tag.endswith("svg"), f"Invalid SVG root in {svg_path}"
+              assert "\u2014" not in content, f"U+2014 em-dash found in {svg_path}"
+
+          readme = Path("README.md").read_text(encoding="utf-8")
+          assert "<!-- OSS-PRS:START -->" in readme
+          assert "<!-- OSS-PRS:END -->" in readme
+          assert "\u2014" not in readme, "U+2014 em-dash found in README.md"
+          print("Artifact validation passed.")
+          PY

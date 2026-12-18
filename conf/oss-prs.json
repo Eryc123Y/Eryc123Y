@@ -1,0 +1,15 @@
+{
+  "username": "Eryc123Y",
+  "exclude_repos": [],
+  "max_card_repos": 5,
+  "collapse_repos": {
+    "typst/packages": {
+      "label": "Typst Universe",
+      "package_title_regex": "^([^:]+):(.+)$",
+      "unit_singular": "Typst Universe package",
+      "unit_plural": "Typst Universe packages",
+      "release_singular": "version release",
+      "release_plural": "version releases"
+    }
+  }
+}
