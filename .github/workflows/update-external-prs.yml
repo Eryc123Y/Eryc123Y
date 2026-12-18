@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-external-prs
+  group: profile-main-push
   cancel-in-progress: false
 
 jobs:
@@ -41,4 +41,14 @@ jobs:
           git add README.md assets/oss-prs-day.svg assets/oss-prs-night.svg
           git diff --cached --quiet && exit 0
           git commit -m "Update external PR showcase"
-          git push
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep 2
+            fi
+          done
+          echo "Failed to push after 3 attempts" >&2
+          exit 1

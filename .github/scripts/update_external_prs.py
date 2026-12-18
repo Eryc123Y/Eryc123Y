@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import html
 import http.client
 import json
 import os
@@ -17,7 +18,9 @@ import re
 import sys
 import time
 from typing import Any, Iterable
+import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 from xml.sax.saxutils import escape as xml_escape
 
@@ -26,6 +29,7 @@ DEFAULT_MAX_CARD_REPOS = 5
 GITHUB_GRAPHQL_URL = "https://api.github.com/graphql"
 START_MARKER = "<!-- OSS-PRS:START -->"
 END_MARKER = "<!-- OSS-PRS:END -->"
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
 XML_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -51,6 +55,7 @@ query($query: String!, $cursor: String) {
           nameWithOwner
           url
           isPrivate
+          visibility
           stargazerCount
           primaryLanguage {
             name
@@ -181,6 +186,60 @@ class ShowcaseSummary:
     all_prs: tuple[PullRequest, ...]
 
 
+def _is_strict_int(value: Any) -> bool:
+    """Return True only for genuine integers, excluding bool."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _parse_non_negative_int(
+    value: Any,
+    field: str,
+    *,
+    default: int | None = None,
+) -> int:
+    """Validate a non-negative integer field while rejecting booleans."""
+    if value is None:
+        if default is not None:
+            return default
+        raise ValueError(f"{field} must be a non-negative integer")
+    if not _is_strict_int(value) or value < 0:
+        raise ValueError(f"{field} must be a non-negative integer, got {value!r}")
+    return value
+
+
+def validate_github_url(url: str) -> str:
+    """Validate that a URL strictly points to https://github.com/... without unsafe chars."""
+    if not isinstance(url, str) or not url:
+        raise ValueError("GitHub URL must be a non-empty string")
+    if XML_CTRL_RE.search(url) or any(ch.isspace() for ch in url):
+        raise ValueError(f"GitHub URL contains whitespace or control characters: {url!r}")
+    if any(ch in url for ch in ('<', '>', '"', "'")):
+        raise ValueError(f"GitHub URL contains unsafe characters: {url!r}")
+
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" or parts.netloc != "github.com":
+        raise ValueError(f"URL must use https://github.com/: {url!r}")
+    if not parts.path.startswith("/") or len(parts.path) <= 1:
+        raise ValueError(f"GitHub URL must include a repository or PR path: {url!r}")
+    return url
+
+
+def markdown_url(url: str) -> str:
+    """Validate a GitHub URL and percent-encode characters that can break Markdown links."""
+    validated = validate_github_url(url)
+    replacements = {
+        "(": "%28",
+        ")": "%29",
+        "[": "%5B",
+        "]": "%5D",
+        "\\": "%5C",
+        "`": "%60",
+    }
+    for src, dst in replacements.items():
+        validated = validated.replace(src, dst)
+    return validated
+
+
 def build_search_query(username: str = DEFAULT_USERNAME) -> str:
     """Build the strictly scoped external public merged PR search query."""
     clean = username.strip()
@@ -206,9 +265,10 @@ def load_config(config_path: Path | None) -> Config:
         raise ValueError("exclude_repos must be a list of repository names")
     exclude_repos = tuple(str(item).strip() for item in raw_excludes if str(item).strip())
 
-    max_card_repos = int(raw.get("max_card_repos", DEFAULT_MAX_CARD_REPOS))
-    if max_card_repos < 1:
-        raise ValueError("max_card_repos must be >= 1")
+    raw_max_card = raw.get("max_card_repos", DEFAULT_MAX_CARD_REPOS)
+    if not _is_strict_int(raw_max_card) or raw_max_card < 1:
+        raise ValueError("max_card_repos must be an integer >= 1")
+    max_card_repos = raw_max_card
 
     raw_collapse = raw.get("collapse_repos", {})
     if not isinstance(raw_collapse, dict):
@@ -307,10 +367,14 @@ def fetch_merged_external_prs(
     max_pages: int = 20,
     requester: Any = _post_graphql,
 ) -> list[dict[str, Any]]:
-    """Fetch all paginated GraphQL PullRequest nodes for the hardcoded public external query."""
+    """Fetch all paginated GraphQL PullRequest nodes, failing closed on malformed responses."""
+    if not _is_strict_int(max_pages) or max_pages < 1:
+        raise ValueError("max_pages must be an integer >= 1")
+
     search_query = build_search_query(username)
     nodes: list[dict[str, Any]] = []
     cursor: str | None = None
+    seen_cursors: set[str] = set()
 
     for _ in range(max_pages):
         data = requester(
@@ -318,21 +382,51 @@ def fetch_merged_external_prs(
             GRAPHQL_SEARCH_QUERY,
             {"query": search_query, "cursor": cursor},
         )
-        search = data.get("data", {}).get("search", {})
-        page_nodes = search.get("nodes") or []
+        if not isinstance(data, dict):
+            raise RuntimeError("Malformed GitHub GraphQL response: expected JSON object")
+        payload_data = data.get("data")
+        if not isinstance(payload_data, dict):
+            raise RuntimeError("Malformed GitHub GraphQL response: missing 'data' object")
+        search = payload_data.get("search")
+        if not isinstance(search, dict):
+            raise RuntimeError("Malformed GitHub GraphQL response: missing 'search' object")
+
+        page_nodes = search.get("nodes")
+        if not isinstance(page_nodes, list):
+            raise RuntimeError("Malformed GitHub GraphQL response: missing 'nodes' list")
         for node in page_nodes:
-            if isinstance(node, dict) and node:
+            if node is None:
+                continue
+            if not isinstance(node, dict):
+                raise RuntimeError("Malformed GitHub GraphQL response: node must be an object")
+            if node:
                 nodes.append(node)
 
-        page_info = search.get("pageInfo") or {}
-        if not page_info.get("hasNextPage"):
-            break
-        next_cursor = page_info.get("endCursor")
-        if not next_cursor or next_cursor == cursor:
-            break
-        cursor = str(next_cursor)
+        page_info = search.get("pageInfo")
+        if not isinstance(page_info, dict):
+            raise RuntimeError("Malformed GitHub GraphQL response: missing 'pageInfo' object")
+        has_next_page = page_info.get("hasNextPage")
+        if not isinstance(has_next_page, bool):
+            raise RuntimeError("Malformed GitHub GraphQL response: 'hasNextPage' must be boolean")
 
-    return nodes
+        if not has_next_page:
+            return nodes
+
+        next_cursor = page_info.get("endCursor")
+        if not isinstance(next_cursor, str) or not next_cursor.strip():
+            raise RuntimeError(
+                "Malformed GitHub GraphQL pagination: hasNextPage is true without valid endCursor"
+            )
+        if next_cursor == cursor or next_cursor in seen_cursors:
+            raise RuntimeError(
+                "Malformed GitHub GraphQL pagination: repeated endCursor detected"
+            )
+        seen_cursors.add(next_cursor)
+        cursor = next_cursor
+
+    raise RuntimeError(
+        f"GitHub GraphQL pagination exceeded max_pages={max_pages} with remaining pages"
+    )
 
 
 def filter_external_public_prs(
@@ -353,8 +447,11 @@ def filter_external_public_prs(
         if not isinstance(repo, dict):
             continue
 
-        # Double defense: reject private repos or missing visibility flags.
+        # Double defense: reject private/internal repos or missing visibility flags.
         if repo.get("isPrivate") is not False:
+            continue
+        visibility = repo.get("visibility")
+        if not isinstance(visibility, str) or visibility.upper() != "PUBLIC":
             continue
 
         repo_full_name = str(repo.get("nameWithOwner") or "").strip()
@@ -386,7 +483,42 @@ def filter_external_public_prs(
             continue
 
         number_raw = node.get("number")
-        if not isinstance(number_raw, int) or number_raw <= 0:
+        if not _is_strict_int(number_raw) or number_raw <= 0:
+            continue
+
+        raw_repo_url = repo.get("url")
+        if raw_repo_url is None:
+            candidate_repo_url = f"https://github.com/{repo_full_name}"
+        elif isinstance(raw_repo_url, str):
+            candidate_repo_url = raw_repo_url
+        else:
+            continue
+
+        raw_pr_url = node.get("url")
+        if raw_pr_url is None:
+            candidate_pr_url = f"https://github.com/{repo_full_name}/pull/{number_raw}"
+        elif isinstance(raw_pr_url, str):
+            candidate_pr_url = raw_pr_url
+        else:
+            continue
+
+        try:
+            validated_repo_url = validate_github_url(candidate_repo_url)
+            validated_pr_url = validate_github_url(candidate_pr_url)
+            stars_raw = repo.get("stargazerCount", repo.get("stargazers_count", 0))
+            stargazers_count = _parse_non_negative_int(
+                stars_raw, "stargazerCount", default=0
+            )
+            additions = _parse_non_negative_int(
+                node.get("additions"), "additions", default=0
+            )
+            deletions = _parse_non_negative_int(
+                node.get("deletions"), "deletions", default=0
+            )
+            changed_files = _parse_non_negative_int(
+                node.get("changedFiles"), "changedFiles", default=0
+            )
+        except ValueError:
             continue
 
         dedup_key = (repo_full_name.lower(), number_raw)
@@ -401,25 +533,19 @@ def filter_external_public_prs(
             else ""
         )
 
-        stars_raw = repo.get("stargazerCount", repo.get("stargazers_count", 0))
-        stargazers_count = max(0, int(stars_raw or 0))
-
         pr = PullRequest(
             repo_full_name=repo_full_name,
-            repo_url=str(repo.get("url") or f"https://github.com/{repo_full_name}"),
+            repo_url=validated_repo_url,
             owner=effective_owner,
             stargazers_count=stargazers_count,
             language=language or "Other",
             number=number_raw,
             title=str(node.get("title") or "").strip(),
-            url=str(
-                node.get("url")
-                or f"https://github.com/{repo_full_name}/pull/{number_raw}"
-            ),
+            url=validated_pr_url,
             merged_at=merged_at,
-            additions=max(0, int(node.get("additions") or 0)),
-            deletions=max(0, int(node.get("deletions") or 0)),
-            changed_files=max(0, int(node.get("changedFiles") or 0)),
+            additions=additions,
+            deletions=deletions,
+            changed_files=changed_files,
         )
         filtered.append(pr)
 
@@ -523,12 +649,52 @@ def clean_display_text(text: str) -> str:
     return cleaned
 
 
-def truncate_text(text: str, max_chars: int) -> str:
-    if len(text) <= max_chars:
+def _char_display_units(ch: str) -> float:
+    """Estimate proportional horizontal display units for SVG text truncation."""
+    ea = unicodedata.east_asian_width(ch)
+    if ea in ("W", "F"):
+        return 1.85
+    if ch in "WM":
+        return 1.2
+    if ch.isupper():
+        return 1.08
+    if ch in "ilI1.,:;!'|()[]{} ":
+        return 0.65
+    return 1.0
+
+
+def text_display_units(text: str) -> float:
+    return sum(_char_display_units(ch) for ch in text)
+
+
+def truncate_text(text: str, max_units: float) -> str:
+    """Truncate text using visual width units so CJK/wide strings stay within bounds."""
+    if max_units <= 0:
+        return ""
+    if text_display_units(text) <= max_units:
         return text
-    if max_chars <= 3:
-        return text[:max_chars]
-    return text[: max_chars - 3].rstrip() + "..."
+    ellipsis_units = text_display_units("...")
+    if max_units <= ellipsis_units:
+        out: list[str] = []
+        used = 0.0
+        for ch in text:
+            w = _char_display_units(ch)
+            if used + w > max_units:
+                break
+            out.append(ch)
+            used += w
+        return "".join(out)
+
+    budget = max_units - ellipsis_units
+    out = []
+    used = 0.0
+    for ch in text:
+        w = _char_display_units(ch)
+        if used + w > budget:
+            break
+        out.append(ch)
+        used += w
+    return "".join(out).rstrip() + "..."
 
 
 def xml_text(text: str) -> str:
@@ -536,10 +702,31 @@ def xml_text(text: str) -> str:
 
 
 def markdown_cell(text: str) -> str:
-    return clean_display_text(text).replace("|", "\\|")
+    """Escape external text for safe HTML and GitHub Flavored Markdown table rendering."""
+    escaped = html.escape(clean_display_text(text), quote=True)
+    replacements = {
+        "\\": "&#92;",
+        "|": "&#124;",
+        "`": "&#96;",
+        "[": "&#91;",
+        "]": "&#93;",
+    }
+    for src, dst in replacements.items():
+        escaped = escaped.replace(src, dst)
+    return escaped
 
 
-def describe_collapsed_repo(repo: RepoAggregate, *, include_names: bool = False) -> str:
+def markdown_inline_code(text: str) -> str:
+    """Render external inline code safely using HTML <code> with full entity escaping."""
+    return f"<code>{markdown_cell(text)}</code>"
+
+
+def describe_collapsed_repo(
+    repo: RepoAggregate,
+    *,
+    include_names: bool = False,
+    for_markdown: bool = False,
+) -> str:
     rule = repo.collapse_rule
     if rule is None:
         return f"{repo.pr_count} merged PRs"
@@ -548,14 +735,23 @@ def describe_collapsed_repo(repo: RepoAggregate, *, include_names: bool = False)
     if repo.package_counts:
         pkg_total = len(repo.package_counts)
         unit_word = rule.unit_singular if pkg_total == 1 else rule.unit_plural
-        base = f"{pkg_total} {unit_word} · {repo.pr_count} {release_word}"
+        if for_markdown:
+            base = (
+                f"{pkg_total} {markdown_cell(unit_word)} · "
+                f"{repo.pr_count} {markdown_cell(release_word)}"
+            )
+        else:
+            base = f"{pkg_total} {unit_word} · {repo.pr_count} {release_word}"
         if include_names:
             pkg_parts = [
-                f"`{markdown_cell(name)}` ({count})" for name, count in repo.package_counts
+                f"{markdown_inline_code(name)} ({count})"
+                for name, count in repo.package_counts
             ]
             return f"{base}: {', '.join(pkg_parts)}"
         return base
 
+    if for_markdown:
+        return f"{markdown_cell(rule.label)} · {repo.pr_count} {markdown_cell(release_word)}"
     return f"{rule.label} · {repo.pr_count} {release_word}"
 
 
@@ -687,7 +883,7 @@ def render_svg(
 
             # Row line 2: highlight text (left) + diff/date metadata (right)
             if repo.is_collapsed:
-                left_detail = truncate_text(describe_collapsed_repo(repo), 74)
+                left_detail = truncate_text(describe_collapsed_repo(repo), 72.0)
                 if repo.earliest_date[:7] == repo.latest_date[:7]:
                     right_detail = repo.latest_date
                 else:
@@ -696,7 +892,7 @@ def render_svg(
                 lead = repo.latest_pr
                 extra = f" (+{repo.pr_count - 1} more)" if repo.pr_count > 1 else ""
                 left_raw = f"#{lead.number} {clean_display_text(lead.title)}{extra}"
-                left_detail = truncate_text(left_raw, 82)
+                left_detail = truncate_text(left_raw, 76.0)
                 right_detail = f"{_format_diff_stat(lead)} · {lead.merged_date}"
 
             lines.extend(
@@ -739,12 +935,14 @@ def render_readme_section(
     night_svg_rel: str = "assets/oss-prs-night.svg",
 ) -> str:
     """Render the Markdown block between OSS-PRS:START and OSS-PRS:END."""
+    day_attr = html.escape(day_svg_rel, quote=True)
+    night_attr = html.escape(night_svg_rel, quote=True)
     lines: list[str] = [
         '<p align="center">',
         "  <picture>",
-        f'    <source media="(prefers-color-scheme: dark)" srcset="{night_svg_rel}">',
-        f'    <source media="(prefers-color-scheme: light)" srcset="{day_svg_rel}">',
-        f'    <img alt="External open-source pull requests overview" src="{day_svg_rel}">',
+        f'    <source media="(prefers-color-scheme: dark)" srcset="{night_attr}">',
+        f'    <source media="(prefers-color-scheme: light)" srcset="{day_attr}">',
+        f'    <img alt="External open-source pull requests overview" src="{day_attr}">',
         "  </picture>",
         "</p>",
         "",
@@ -762,17 +960,22 @@ def render_readme_section(
     )
 
     for repo in summary.repos:
-        repo_link = f"[{markdown_cell(repo.repo_full_name)}]({repo.repo_url})"
+        repo_link = f"[{markdown_cell(repo.repo_full_name)}]({markdown_url(repo.repo_url)})"
         stars_cell = format_exact_number(repo.stargazers_count)
         if repo.is_collapsed:
-            highlight = describe_collapsed_repo(repo, include_names=True)
+            highlight = describe_collapsed_repo(
+                repo, include_names=True, for_markdown=True
+            )
         else:
             lead = repo.latest_pr
-            pr_link = f"[#{lead.number}]({lead.url})"
-            title_cell = markdown_cell(lead.title)
-            diff_note = f"`{_format_diff_stat(lead)}`, {lead.changed_files} files, {lead.merged_date}"
+            pr_link = f"[#{lead.number}]({markdown_url(lead.url)})"
+            title_code = markdown_inline_code(lead.title)
+            diff_note = (
+                f"`{_format_diff_stat(lead)}`, {lead.changed_files} files, "
+                f"{markdown_cell(lead.merged_date)}"
+            )
             extra = f" (+{repo.pr_count - 1} more)" if repo.pr_count > 1 else ""
-            highlight = f"{pr_link} `{title_cell}` ({diff_note}){extra}"
+            highlight = f"{pr_link} {title_code} ({diff_note}){extra}"
 
         lines.append(f"| {repo_link} | {stars_cell} | {repo.pr_count} | {highlight} |")
 
@@ -789,12 +992,13 @@ def render_readme_section(
     )
 
     for pr in summary.all_prs:
-        repo_link = f"[{markdown_cell(pr.repo_full_name)}]({pr.repo_url})"
-        pr_link = f"[#{pr.number}]({pr.url})"
+        repo_link = f"[{markdown_cell(pr.repo_full_name)}]({markdown_url(pr.repo_url)})"
+        pr_link = f"[#{pr.number}]({markdown_url(pr.url)})"
         title_cell = markdown_cell(pr.title)
         diff_cell = f"`{_format_diff_stat(pr)}`"
         lines.append(
-            f"| {repo_link} | {pr_link} | {title_cell} | {diff_cell} | {pr.merged_date} |"
+            f"| {repo_link} | {pr_link} | {title_cell} | {diff_cell} | "
+            f"{markdown_cell(pr.merged_date)} |"
         )
 
     lines.extend(["", "</details>"])
@@ -802,17 +1006,38 @@ def render_readme_section(
 
 
 def update_readme_markers(readme_content: str, section_markdown: str) -> str:
-    """Replace content strictly between OSS-PRS:START and OSS-PRS:END markers."""
+    """Replace content strictly between unique OSS-PRS:START and OSS-PRS:END markers."""
+    start_count = readme_content.count(START_MARKER)
+    end_count = readme_content.count(END_MARKER)
+    if start_count != 1 or end_count != 1:
+        raise ValueError(
+            f"README must contain exactly one {START_MARKER} and one {END_MARKER} marker "
+            f"(found start={start_count}, end={end_count})"
+        )
+
     start_idx = readme_content.find(START_MARKER)
     end_idx = readme_content.find(END_MARKER)
-    if start_idx == -1 or end_idx == -1 or end_idx < start_idx:
+    if end_idx < start_idx:
         raise ValueError(
-            f"README must contain valid {START_MARKER} and {END_MARKER} markers"
+            f"README {END_MARKER} appears before {START_MARKER}"
+        )
+
+    if START_MARKER in section_markdown or END_MARKER in section_markdown:
+        raise ValueError(
+            "Rendered section markdown must not contain OSS-PRS boundary markers"
         )
 
     before = readme_content[: start_idx + len(START_MARKER)]
     after = readme_content[end_idx:]
     return f"{before}\n\n{section_markdown.strip()}\n\n{after}"
+
+
+def resolve_readme_asset_relpath(asset_path: Path, readme_path: Path) -> str:
+    """Return a POSIX path for asset_path relative to readme_path's directory."""
+    readme_dir = readme_path.resolve().parent
+    asset_abs = asset_path.resolve()
+    rel = os.path.relpath(asset_abs, readme_dir)
+    return Path(rel).as_posix()
 
 
 def _write_if_changed(path: Path, content: str) -> bool:
@@ -830,25 +1055,25 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("conf/oss-prs.json"),
+        default=REPO_ROOT / "conf" / "oss-prs.json",
         help="Path to optional JSON configuration file.",
     )
     parser.add_argument(
         "--readme",
         type=Path,
-        default=Path("README.md"),
+        default=REPO_ROOT / "README.md",
         help="Path to README.md containing OSS-PRS markers.",
     )
     parser.add_argument(
         "--day-svg",
         type=Path,
-        default=Path("assets/oss-prs-day.svg"),
+        default=REPO_ROOT / "assets" / "oss-prs-day.svg",
         help="Output path for light-theme SVG card.",
     )
     parser.add_argument(
         "--night-svg",
         type=Path,
-        default=Path("assets/oss-prs-night.svg"),
+        default=REPO_ROOT / "assets" / "oss-prs-night.svg",
         help="Output path for dark-theme SVG card.",
     )
     parser.add_argument(
@@ -875,8 +1100,8 @@ def main(argv: list[str] | None = None) -> int:
     day_svg = render_svg(summary, "day", max_card_repos=config.max_card_repos)
     night_svg = render_svg(summary, "night", max_card_repos=config.max_card_repos)
 
-    day_rel = args.day_svg.as_posix()
-    night_rel = args.night_svg.as_posix()
+    day_rel = resolve_readme_asset_relpath(args.day_svg, args.readme)
+    night_rel = resolve_readme_asset_relpath(args.night_svg, args.readme)
     section_md = render_readme_section(
         summary, day_svg_rel=day_rel, night_svg_rel=night_rel
     )
