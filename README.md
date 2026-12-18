@@ -2,23 +2,25 @@
 
 # Xingyu Yang (Eric)
 
-Final-year CS student at Monash University Malaysia and **incoming Honours student (2027)** with **[Prof. Raphaël C.-W. Phan](https://raphaelphan.github.io/research/)** at the School of Information Technology. I work where linguistics, mathematics, and computer science meet: representation learning, learning theory, and how learning systems come to carry structure.
+**Incoming CS Honours 2027 @ Monash University · 3D Vision / World Models**
 
-[![Blog](https://img.shields.io/badge/Blog-blog.turing2234.com-0A66C2?style=flat-square&logo=vuedotjs&logoColor=white)](https://blog.turing2234.com/)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Xingyu%20Yang-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/xingyu-yang-570685258/)
-[![Email](https://img.shields.io/badge/Email-xyan0147%40student.monash.edu-D14836?style=flat-square&logo=gmail&logoColor=white)](mailto:xyan0147@student.monash.edu)
+Final-year CS student at Monash University Malaysia and incoming Honours student (2027) with [Prof. Raphaël C.-W. Phan](https://raphaelphan.github.io/research/) at the School of Information Technology. Working at the intersection of linguistics, mathematics, and computer science: representation learning, learning theory, and how learned systems come to carry structure.
+
+[![Blog](https://img.shields.io/badge/Blog-blog.turing2234.com-24292f?style=flat-square&labelColor=57606a)](https://blog.turing2234.com/)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Xingyu%20Yang-24292f?style=flat-square&labelColor=57606a)](https://www.linkedin.com/in/xingyu-yang-570685258/)
+[![Email](https://img.shields.io/badge/Email-xyan0147%40student.monash.edu-24292f?style=flat-square&labelColor=57606a)](mailto:xyan0147@student.monash.edu)
 
 </div>
 
 ## Now
 
-- **Incoming Honours student (2027), Monash University Malaysia**, supervised by [Prof. Raphaël C.-W. Phan](https://raphaelphan.github.io/research/). The main focus is 3D vision. Alongside it I am exploring other directions, including agents that use formal verifiers as tools to check their own work.
-- **Final-year project: comfort-aware 2D-to-3D video conversion**, with an emphasis on evaluation, controllability, and human viewing constraints. Being written up as a paper.
+- **Incoming Honours student (2027), Monash University Malaysia**, supervised by [Prof. Raphaël C.-W. Phan](https://raphaelphan.github.io/research/). Primary focus on 3D vision, alongside exploring agents that use formal verifiers as tools to check their own work.
+- **Final-year project: comfort-aware 2D-to-3D video conversion**, emphasizing evaluation, controllability, and human viewing constraints. Currently being written up as a paper.
 - **Previously:** AI intern at Xiaohongshu (RedNote), Nov 2025 to Feb 2026, building an agentic GUI testing system for mobile apps and other agentic systems.
 
 ## Research Direction
 
-My long-term interest sits at the intersection of **linguistics, mathematics, and computer science**. I want to understand what structure a learner picks up from its data, how much evidence that takes, and how we can check what it has actually learned. The questions I keep returning to:
+My long-term interest sits at the intersection of **linguistics, mathematics, and computer science**. I want to understand what structure a learner picks up from its data, how much evidence that takes, and how we can check what it has actually learned.
 
 - **Representation learning**: how vision, language, geometry, and 3D signals can share structure without collapsing into shallow alignment.
 - **Learning theory**: how much data, and what kind of feedback, a learner needs; and how to tell a learner that got less evidence from one that used its evidence poorly.
@@ -26,51 +28,65 @@ My long-term interest sits at the intersection of **linguistics, mathematics, an
 - **Interpretability**: how to inspect model behavior without reducing explanation to saliency maps or post-hoc stories.
 - **3D vision and world models**: how models organize objects, geometry, and the latent rules of a world.
 
-I still build software, mostly because it gives me better instruments for research and writing.
+## Open-Source Contributions
 
-## Open-Source Work
+<!-- OSS-PRS:START -->
 
-| Project | What it is |
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/oss-prs-night.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/oss-prs-day.svg">
+    <img alt="External open-source pull requests overview" src="assets/oss-prs-day.svg">
+  </picture>
+</p>
+
+| Upstream Repository | Stars | Merged PRs | Highlights |
+|---|---:|---:|---|
+| [THU-MAIC/OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) | 47,841 | 1 | [#2559](https://github.com/THU-MAIC/OpenMAIC/pull/2559) `feat(web-tools): add Jina AI search and fetch providers` (`+1,430 / -116`, 55 files, 2026-12-18) |
+| [typst/packages](https://github.com/typst/packages) | 1,064 | 8 | 3 Typst Universe packages · 8 version releases: `unofficial-monash-touying` (5), `unofficial-monash-report` (2), `scholia` (1) |
+| [Visterainer/aidea-zotero](https://github.com/Visterainer/aidea-zotero) | 175 | 1 | [#12](https://github.com/Visterainer/aidea-zotero/pull/12) `feat: support custom OpenAI-compatible endpoint as primary connection mode` (`+2,056 / -308`, 13 files, 2026-04-08) |
+
+<details>
+<summary>All 10 merged external pull requests</summary>
+
+| Repository | PR | Title | Diff | Merged |
+|---|---|---|---|---|
+| [THU-MAIC/OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) | [#2559](https://github.com/THU-MAIC/OpenMAIC/pull/2559) | feat(web-tools): add Jina AI search and fetch providers | `+1,430 / -116` | 2026-12-18 |
+| [typst/packages](https://github.com/typst/packages) | [#6504](https://github.com/typst/packages/pull/6504) | unofficial-monash-report:0.2.0 | `+1,749 / -0` | 2026-11-30 |
+| [typst/packages](https://github.com/typst/packages) | [#6485](https://github.com/typst/packages/pull/6485) | unofficial-monash-touying:1.1.0 | `+2,890 / -0` | 2026-11-26 |
+| [typst/packages](https://github.com/typst/packages) | [#6388](https://github.com/typst/packages/pull/6388) | unofficial-monash-touying:1.0.0 | `+2,277 / -0` | 2026-11-16 |
+| [typst/packages](https://github.com/typst/packages) | [#6395](https://github.com/typst/packages/pull/6395) | unofficial-monash-report:0.1.0 | `+1,552 / -0` | 2026-11-13 |
+| [typst/packages](https://github.com/typst/packages) | [#5185](https://github.com/typst/packages/pull/5185) | scholia:0.1.0 | `+737 / -0` | 2026-07-03 |
+| [typst/packages](https://github.com/typst/packages) | [#4819](https://github.com/typst/packages/pull/4819) | unofficial-monash-touying:0.1.2 | `+1,564 / -0` | 2026-05-12 |
+| [typst/packages](https://github.com/typst/packages) | [#4766](https://github.com/typst/packages/pull/4766) | unofficial-monash-touying:0.1.1 | `+1,519 / -0` | 2026-05-05 |
+| [typst/packages](https://github.com/typst/packages) | [#4705](https://github.com/typst/packages/pull/4705) | unofficial-monash-touying:0.1.0 | `+1,285 / -0` | 2026-04-27 |
+| [Visterainer/aidea-zotero](https://github.com/Visterainer/aidea-zotero) | [#12](https://github.com/Visterainer/aidea-zotero/pull/12) | feat: support custom OpenAI-compatible endpoint as primary connection mode | `+2,056 / -308` | 2026-04-08 |
+
+</details>
+
+<!-- OSS-PRS:END -->
+
+## Selected Projects
+
+| Project | Description |
 |---|---|
-| [algorithm-visualizer](https://github.com/Eryc123Y/algorithm-visualizer) · [AlgoMotion](https://algomotion.turing2234.com) | Every step of an algorithm, drawn: a web player, Typst and LaTeX figures, slides, a CLI and an MCP server, from one algorithm name and your input. |
+| [litscout](https://github.com/Eryc123Y/litscout) | Self-hosted paper feed and research library for one researcher. |
+| [algorithm-visualizer](https://github.com/Eryc123Y/algorithm-visualizer) · [AlgoMotion](https://algomotion.turing2234.com) | Every step of an algorithm, drawn: a web player, Typst and LaTeX figures, slides, a CLI, and an MCP server from one algorithm name and input. |
 | [unofficial-monash-slides-typst](https://github.com/Eryc123Y/unofficial-monash-slides-typst) | Monash-inspired slide theme for Typst, built on Touying. On [Typst Universe](https://typst.app/universe/package/unofficial-monash-touying). |
-| [unofficial-monash-report](https://github.com/Eryc123Y/unofficial-monash-report) | Typst template for Monash STEM assignments and reports. |
-| [scholia](https://github.com/Eryc123Y/scholia) | Fill-in study notes and book template for STEM, built for active recall. |
-| [nix-sync](https://github.com/Eryc123Y/nix-sync) | One Nix repository for macOS, NixOS, and Linux: shared tools and dotfiles, platform-specific settings. |
-| [personal-skills](https://github.com/Eryc123Y/personal-skills) | Claude Code skills for research work: paper figures, analysis, diagramming. |
-| [Math-for-Computer-Science](https://github.com/Eryc123Y/Math-for-Computer-Science) | A math resource for CS students (archived; the content is moving to my [blog](https://blog.turing2234.com/)). |
+| [unofficial-monash-report](https://github.com/Eryc123Y/unofficial-monash-report) | Typst template for Monash STEM assignments and reports. On [Typst Universe](https://typst.app/universe/package/unofficial-monash-report). |
+| [scholia](https://github.com/Eryc123Y/scholia) | Fill-in study notes and book template for STEM, built for active recall. On [Typst Universe](https://typst.app/universe/package/scholia). |
+| [personal-skills](https://github.com/Eryc123Y/personal-skills) | Cross-client agent skills for research workflows, publication figures and diagrams, Typst authoring, and mathematical animations. |
+| [nix-sync](https://github.com/Eryc123Y/nix-sync) | One Nix repository for macOS, NixOS, and Linux: shared tools, dotfiles, and platform-specific configuration. |
+| [Math-for-Computer-Science](https://github.com/Eryc123Y/Math-for-Computer-Science) | A math resource for CS students (archived; content is moving to my [blog](https://blog.turing2234.com/)). |
 
 ## Research and Engineering Stack
 
-**AI / data**
-
-![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
-![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white)
-![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=flat-square&logo=jupyter&logoColor=white)
-![Hugging Face](https://img.shields.io/badge/Hugging%20Face-FFD21E?style=flat-square&logo=huggingface&logoColor=black)
-
-**Research writing**
-
-![Obsidian](https://img.shields.io/badge/Obsidian-7C3AED?style=flat-square&logo=obsidian&logoColor=white)
-![Typst](https://img.shields.io/badge/Typst-239DAD?style=flat-square&logo=typst&logoColor=white)
-![LaTeX](https://img.shields.io/badge/LaTeX-008080?style=flat-square&logo=latex&logoColor=white)
-![Markdown](https://img.shields.io/badge/Markdown-000000?style=flat-square&logo=markdown&logoColor=white)
-![Zotero](https://img.shields.io/badge/Zotero-CC2936?style=flat-square&logo=zotero&logoColor=white)
-
-**Systems and workflow**
-
-![NixOS](https://img.shields.io/badge/Nix-5277C3?style=flat-square&logo=nixos&logoColor=white)
-![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)
-![Git](https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
-![Shell](https://img.shields.io/badge/Shell-4EAA25?style=flat-square&logo=gnubash&logoColor=white)
-
-**Web surfaces**
-
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Vue](https://img.shields.io/badge/Vue-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)
+| Area | Tools |
+|---|---|
+| **ML & Data** | PyTorch, Python, NumPy, Jupyter, Hugging Face |
+| **Research & Writing** | Typst, LaTeX, Obsidian, Markdown |
+| **Systems & Workflow** | Nix, Linux, Git, GitHub Actions, Shell |
+| **Web Surfaces** | TypeScript, Vue, Node.js |
 
 ## Recent Activity
 
