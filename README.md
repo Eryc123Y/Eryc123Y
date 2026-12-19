@@ -42,15 +42,17 @@ My long-term interest sits at the intersection of **linguistics, mathematics, an
 
 | Upstream Repository | Stars | Merged PRs | Highlights |
 |---|---:|---:|---|
-| [THU-MAIC/OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) | 47,898 | 1 | [#2559](https://github.com/THU-MAIC/OpenMAIC/pull/2559) <code>feat(web-tools): add Jina AI search and fetch providers</code> (`+1,430 / -116`, 55 files, 2026-12-18) |
+| [THU-MAIC/OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) | 48,031 | 1 | [#2559](https://github.com/THU-MAIC/OpenMAIC/pull/2559) <code>feat(web-tools): add Jina AI search and fetch providers</code> (`+1,430 / -116`, 55 files, 2026-12-18) |
 | [typst/packages](https://github.com/typst/packages) | 1,064 | 8 | 3 Typst Universe packages · 8 version releases: <code>unofficial-monash-touying</code> (5), <code>unofficial-monash-report</code> (2), <code>scholia</code> (1) |
 | [Visterainer/aidea-zotero](https://github.com/Visterainer/aidea-zotero) | 175 | 1 | [#12](https://github.com/Visterainer/aidea-zotero/pull/12) <code>feat: support custom OpenAI-compatible endpoint as primary connection mode</code> (`+2,056 / -308`, 13 files, 2026-04-08) |
+| [sudotea/Typserif](https://github.com/sudotea/Typserif) | 51 | 1 | [#82](https://github.com/sudotea/Typserif/pull/82) <code>Fix LaTeX autocompletion override conflict when opening documents</code> (`+87 / -5`, 3 files, 2026-12-19) |
 
 <details>
-<summary>All 10 merged external pull requests</summary>
+<summary>All 11 merged external pull requests</summary>
 
 | Repository | PR | Title | Diff | Merged |
 |---|---|---|---|---|
+| [sudotea/Typserif](https://github.com/sudotea/Typserif) | [#82](https://github.com/sudotea/Typserif/pull/82) | Fix LaTeX autocompletion override conflict when opening documents | `+87 / -5` | 2026-12-19 |
 | [THU-MAIC/OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) | [#2559](https://github.com/THU-MAIC/OpenMAIC/pull/2559) | feat(web-tools): add Jina AI search and fetch providers | `+1,430 / -116` | 2026-12-18 |
 | [typst/packages](https://github.com/typst/packages) | [#6504](https://github.com/typst/packages/pull/6504) | unofficial-monash-report:0.2.0 | `+1,749 / -0` | 2026-11-30 |
 | [typst/packages](https://github.com/typst/packages) | [#6485](https://github.com/typst/packages/pull/6485) | unofficial-monash-touying:1.1.0 | `+2,890 / -0` | 2026-11-26 |
