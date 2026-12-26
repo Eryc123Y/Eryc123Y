@@ -42,10 +42,10 @@ My long-term interest sits at the intersection of **linguistics, mathematics, an
 
 | Upstream Repository | Stars | Merged PRs | Highlights |
 |---|---:|---:|---|
-| [THU-MAIC/OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) | 49,063 | 1 | [#2559](https://github.com/THU-MAIC/OpenMAIC/pull/2559) <code>feat(web-tools): add Jina AI search and fetch providers</code> (`+1,430 / -116`, 55 files, 2026-12-18) |
+| [THU-MAIC/OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) | 49,181 | 1 | [#2559](https://github.com/THU-MAIC/OpenMAIC/pull/2559) <code>feat(web-tools): add Jina AI search and fetch providers</code> (`+1,430 / -116`, 55 files, 2026-12-18) |
 | [typst/packages](https://github.com/typst/packages) | 1,066 | 8 | 3 Typst Universe packages · 8 version releases: <code>unofficial-monash-touying</code> (5), <code>unofficial-monash-report</code> (2), <code>scholia</code> (1) |
 | [Visterainer/aidea-zotero](https://github.com/Visterainer/aidea-zotero) | 178 | 1 | [#12](https://github.com/Visterainer/aidea-zotero/pull/12) <code>feat: support custom OpenAI-compatible endpoint as primary connection mode</code> (`+2,056 / -308`, 13 files, 2026-04-08) |
-| [sudotea/Typserif](https://github.com/sudotea/Typserif) | 55 | 1 | [#82](https://github.com/sudotea/Typserif/pull/82) <code>Fix LaTeX autocompletion override conflict when opening documents</code> (`+87 / -5`, 3 files, 2026-12-19) |
+| [sudotea/Typserif](https://github.com/sudotea/Typserif) | 56 | 1 | [#82](https://github.com/sudotea/Typserif/pull/82) <code>Fix LaTeX autocompletion override conflict when opening documents</code> (`+87 / -5`, 3 files, 2026-12-19) |
 
 <details>
 <summary>All 11 merged external pull requests</summary>
